@@ -33,7 +33,7 @@ jobs:
 
       - name: Build production bundle
         env:
-          VITE_BASE_PATH: /northernedge/
+          VITE_BASE_PATH: /northernfooty/
         run: npm run build
 
       - name: Copy index.html to 404.html for SPA routing support
