@@ -5,7 +5,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(({command}) => {
   return {
-    base: process.env.VITE_BASE_PATH ?? (command === 'build' ? '/northernedge/' : '/'),
+    base: process.env.VITE_BASE_PATH ?? (command === 'build' ? '/northernfooty/' : '/'),
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
