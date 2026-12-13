@@ -10,14 +10,69 @@ import { HomeView } from './components/HomeView';
 import { ProgramsView } from './components/ProgramsView';
 import { CoachesFacilityView } from './components/CoachesFacilityView';
 import { PerformanceHubView } from './components/PerformanceHubView';
+import { BlogPostView } from './components/BlogPostView';
 import { BookingAssessmentView } from './components/BookingAssessmentView';
 import { LocalSeoRetentionSection } from './components/LocalSeoRetentionSection';
+import { SubscribePopupModal } from './components/SubscribePopupModal';
+
+const SUBSCRIBE_STORAGE_KEY = 'northern_edge_subscribe_seen';
+
+const PAGE_HASHES: Record<PageId, string> = {
+  home: '',
+  programs: '#/programs',
+  coaches: '#/coaches',
+  hub: '#/hub',
+  blog: '#/blog/elevate-your-game',
+  book: '#/book',
+};
+
+function getPageFromHash(): PageId {
+  const hash = window.location.hash.toLowerCase();
+  if (hash.startsWith('#/blog') || hash === '#blog') return 'blog';
+  if (hash.startsWith('#/programs')) return 'programs';
+  if (hash.startsWith('#/coaches')) return 'coaches';
+  if (hash.startsWith('#/hub')) return 'hub';
+  if (hash.startsWith('#/book')) return 'book';
+  return 'home';
+}
 
 export default function App() {
-  const [activePage, setActivePage] = useState<PageId>('home');
+  const [activePage, setActivePage] = useState<PageId>(() => getPageFromHash());
   const [selectedPathway, setSelectedPathway] = useState<PathwayType>('senior');
   const [activeProgramId, setActiveProgramId] = useState<ProgramId>('senior-strength');
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [subscribeOpen, setSubscribeOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(SUBSCRIBE_STORAGE_KEY)) {
+        return;
+      }
+    } catch {
+      // Ignore storage access errors in private iframes
+    }
+    const timer = window.setTimeout(() => {
+      setSubscribeOpen(true);
+    }, 4500);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  const handleCloseSubscribe = () => {
+    setSubscribeOpen(false);
+    try {
+      window.localStorage.setItem(SUBSCRIBE_STORAGE_KEY, 'dismissed');
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
+  const handleSubscribed = () => {
+    try {
+      window.localStorage.setItem(SUBSCRIBE_STORAGE_KEY, 'subscribed');
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   const [bookingPreset, setBookingPreset] = useState<{
     ageGroup?: string;
@@ -26,14 +81,33 @@ export default function App() {
   }>({});
 
   useEffect(() => {
+    const onHashChange = () => {
+      setActivePage(getPageFromHash());
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
     const titles: Record<PageId, string> = {
       home: 'Northern Edge Footy – Adelaide AFL Skills & S&C Clinic',
       programs: 'Training Programs (3RM, Junior Pathway & Lower-Limb) – Northern Edge Footy',
-      coaches: 'Coaches, Holden Hill Lab & Player Results – Northern Edge Footy',
-      hub: 'Footy Performance Hub (MAS Running & Rehab Blog) – Northern Edge Footy',
+      coaches: 'Specialist Coaches & Timetable – Northern Edge Footy',
+      hub: 'North East Performance Articles – Northern Edge Footy',
+      blog: 'Elevate Your Game: How Northern Edge Footy Is Redefining Local AFL Coaching',
       book: 'Book a Trial Assessment & Calendar Intake – Northern Edge Footy',
     };
     document.title = titles[activePage];
+    const targetHash = PAGE_HASHES[activePage];
+    if (targetHash && window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', targetHash);
+    } else if (!targetHash && window.location.hash) {
+      window.history.replaceState(
+        null,
+        '',
+        window.location.pathname + window.location.search
+      );
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [activePage]);
 
@@ -60,6 +134,11 @@ export default function App() {
     { id: 'programs', label: 'Training Programs' },
     { id: 'coaches', label: 'Coaches & Timetable' },
     { id: 'hub', label: 'Performance Hub' },
+    { id: 'blog', label: 'Blog' },
+  ];
+
+  const footerItems: { id: PageId; label: string }[] = [
+    ...navItems,
     { id: 'book', label: 'Book Session' },
   ];
 
@@ -185,6 +264,18 @@ export default function App() {
                 sessionType: '3RM & Movement Screening',
               })
             }
+            onOpenFeaturedPost={() => handleNavigate('blog')}
+          />
+        )}
+
+        {activePage === 'blog' && (
+          <BlogPostView
+            onNavigate={handleNavigate}
+            onBookTrial={() =>
+              handleStartBookingWithPreset({
+                sessionType: '3RM & Movement Screening',
+              })
+            }
           />
         )}
 
@@ -212,7 +303,7 @@ export default function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-600">
-            {navItems.map((item) => (
+            {footerItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -222,6 +313,13 @@ export default function App() {
                 {item.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setSubscribeOpen(true)}
+              className="text-[#FF5500] hover:text-[#E04800] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            >
+              Join Email List
+            </button>
           </div>
 
           <div className="text-xs text-slate-400 whitespace-nowrap">
@@ -229,6 +327,12 @@ export default function App() {
           </div>
         </div>
       </footer>
+
+      <SubscribePopupModal
+        isOpen={subscribeOpen}
+        onClose={handleCloseSubscribe}
+        onSubscribed={handleSubscribed}
+      />
     </div>
   );
 }

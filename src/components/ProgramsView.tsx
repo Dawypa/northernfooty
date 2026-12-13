@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { ArrowRight, Calculator, CheckCircle2, Layers } from 'lucide-react';
-import { ProgramId, TRAINING_PROGRAMS } from '../data/clinicData';
+import React from 'react';
+import { Activity, ArrowRight, CheckCircle2, Flame, Target } from 'lucide-react';
+import { BUNDLED_MEDIA, ProgramId } from '../data/clinicData';
 
 interface ProgramsViewProps {
   activeProgramId: ProgramId;
@@ -12,301 +12,378 @@ interface ProgramsViewProps {
   }) => void;
 }
 
+interface StreamlinedProgram {
+  id: ProgramId;
+  name: string;
+  ageTag: string;
+  cadence: string;
+  headline: string;
+  summary: string;
+  image: string;
+  imageAlt: string;
+  outcomes: string[];
+  steps: {
+    weeks: string;
+    title: string;
+    note: string;
+  }[];
+  icon: React.ComponentType<{ className?: string }>;
+  bookingPreset: {
+    ageGroup: string;
+    primaryGoal: string;
+  };
+}
+
+const STREAMLINED_PROGRAMS: StreamlinedProgram[] = [
+  {
+    id: 'senior-strength',
+    name: 'Senior Pathway',
+    ageTag: '17+ Seniors',
+    cadence: '8-Week Block · 2–3x / week',
+    headline: 'Stronger in the contest. Faster in the fourth quarter.',
+    summary:
+      'Built for senior and colts players ready to stand out on Saturday—combining real footy strength, explosive first-step speed, and a bigger running tank.',
+    image: BUNDLED_MEDIA.seniorPathwayImg,
+    imageAlt: 'Senior footballer taking a strong overhead mark from behind on a local oval',
+    outcomes: [
+      'Hold your ground and break tackles with functional strength',
+      'Explode out of stoppages with sharper acceleration',
+      'Run out full games without fading late in the fourth',
+    ],
+    steps: [
+      {
+        weeks: 'Weeks 1–2',
+        title: 'Assess & Set Targets',
+        note: 'Quick strength, speed, and fitness baseline to tailor your block.',
+      },
+      {
+        weeks: 'Weeks 3–5',
+        title: 'Build Power & Engine',
+        note: 'Progressive strength work paired with match-pace turf running.',
+      },
+      {
+        weeks: 'Weeks 6–8',
+        title: 'Game-Day Speed',
+        note: 'Sharpen explosive burst and repeat efforts ready for match day.',
+      },
+    ],
+    icon: Flame,
+    bookingPreset: {
+      ageGroup: 'Senior Amateur / SANFL (18+)',
+      primaryGoal: '3RM Maximal Strength & Contested Power',
+    },
+  },
+  {
+    id: 'junior-pathway',
+    name: 'Junior Pathway',
+    ageTag: 'U14–U18 Juniors',
+    cadence: '8-Week Term · 2x / week',
+    headline: 'Sharper kicking. Smarter movement. Safe strength.',
+    summary:
+      'Designed for ambitious junior footballers to clean up their kicking technique, build confidence on both feet, and develop safe strength as they grow.',
+    image: BUNDLED_MEDIA.juniorPathwayImg,
+    imageAlt: 'Mixed group huddle of young boys and girls junior footballers at a local oval',
+    outcomes: [
+      'Add easy distance and accuracy to your drop punt',
+      'Get cleaner under pressure on both your left and right foot',
+      'Learn safe gym habits and agility built for growing athletes',
+    ],
+    steps: [
+      {
+        weeks: 'Weeks 1–2',
+        title: 'Kicking & Movement Check',
+        note: 'Slow-motion kicking breakdown and safe strength foundations.',
+      },
+      {
+        weeks: 'Weeks 3–5',
+        title: 'Both Feet & First Step',
+        note: 'Lock in a clean ball drop, sharper agility, and steady strength gains.',
+      },
+      {
+        weeks: 'Weeks 6–8',
+        title: 'Confidence Under Pressure',
+        note: 'Bring your kicking and movement into live game-like drills.',
+      },
+    ],
+    icon: Target,
+    bookingPreset: {
+      ageGroup: 'U16 (15–16 yrs)',
+      primaryGoal: 'Drop-Punt Kicking Distance & Biomechanics',
+    },
+  },
+  {
+    id: 'bulletproof-limb',
+    name: 'Lower Limb Lab',
+    ageTag: 'All Ages',
+    cadence: '6–8 Weeks · 2x / week',
+    headline: 'Stay on the park and sprint with confidence.',
+    summary:
+      'For players tired of recurring calf, hamstring, shin, or groin tightness—rebuilding durable legs that hold up through a full winter season.',
+    image: BUNDLED_MEDIA.lowerLimbImg,
+    imageAlt: 'Footballer performing weighted seated calf raises in the performance gym',
+    outcomes: [
+      'Spot and fix the hidden weak links behind repeat setbacks',
+      'Build resilient calves, hamstrings, and hips that last all game',
+      'Bridge the gap from rehab back to full-speed sprinting',
+    ],
+    steps: [
+      {
+        weeks: 'Weeks 1–2',
+        title: 'Find the Weak Link',
+        note: 'Simple strength checks to uncover left-to-right gaps.',
+      },
+      {
+        weeks: 'Weeks 3–5',
+        title: 'Rebuild Strength',
+        note: 'Targeted leg work to take the load off sore calves and hamstrings.',
+      },
+      {
+        weeks: 'Weeks 6–8',
+        title: 'Back to Full Speed',
+        note: 'Gradual return to top-gear running and unrestricted club training.',
+      },
+    ],
+    icon: Activity,
+    bookingPreset: {
+      ageGroup: 'Senior Amateur / SANFL (18+)',
+      primaryGoal: 'Bulletproof Calf / Hamstring Resilience',
+    },
+  },
+];
+
 export const ProgramsView: React.FC<ProgramsViewProps> = ({
   activeProgramId,
   onSelectProgram,
   onStartBookingWithPreset,
 }) => {
-  const [bodyweightKg, setBodyweightKg] = useState<number>(82);
-  const [twoKmMinutes, setTwoKmMinutes] = useState<number>(6);
-  const [twoKmSeconds, setTwoKmSeconds] = useState<number>(50);
-  const [tierMultiplier, setTierMultiplier] = useState<'junior' | 'senior'>('senior');
-
-  const selectedProgram =
-    TRAINING_PROGRAMS.find((p) => p.id === activeProgramId) || TRAINING_PROGRAMS[0];
-
-  const totalTwoKmSeconds = Math.max(240, twoKmMinutes * 60 + twoKmSeconds);
-  const masMetersPerSec = 2000 / totalTwoKmSeconds;
-  const eurofit15sDistance = masMetersPerSec * 1.15 * 15;
-  const trapBarTargetKg =
-    bodyweightKg * (tierMultiplier === 'senior' ? 2.15 : 1.65);
-  const soleusTargetKg = bodyweightKg * 1.85;
+  const selected =
+    STREAMLINED_PROGRAMS.find((p) => p.id === activeProgramId) ||
+    STREAMLINED_PROGRAMS[0];
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
-      {/* Header & Service Switcher Tabs */}
-      <div className="space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div>
-            <div className="text-xs font-semibold text-[#FF5500] mb-1">
-              2.0 Training Programs · Holden Hill &amp; North-East Turf
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-              Football Conditioning &amp; Skill Development Programs
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
-              Choose a program tab below to view the 8-week schedule, outcomes, and target benchmarks.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/80 rounded-xl self-start">
-            {TRAINING_PROGRAMS.map((prog) => (
-              <button
-                key={prog.id}
-                type="button"
-                onClick={() => onSelectProgram(prog.id)}
-                className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeProgramId === prog.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {prog.id === 'senior-strength'
-                  ? '2.1 Senior Pre-Season & 3RM'
-                  : prog.id === 'junior-pathway'
-                  ? '2.2 Junior Pathway (U14–U18)'
-                  : '2.3 Bulletproof Lower-Limb'}
-              </button>
-            ))}
-          </div>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+      {/* Clean Header */}
+      <div className="space-y-2 max-w-2xl">
+        <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF5500]">
+          Training Programs
         </div>
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+          Pick Your Pathway
+        </h1>
+        <p className="text-base text-slate-600">
+          Simple, structured coaching designed to make a real difference on Saturday afternoon.
+        </p>
       </div>
 
-      {/* Selected Program Card (No Cluttered Diagrams) */}
-      <div className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Column: Overview & Outcomes */}
-          <div className="lg:col-span-7 space-y-5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span className="font-mono font-semibold text-[#FF5500]">{selectedProgram.code}</span>
-              <span aria-hidden="true">·</span>
-              <span>{selectedProgram.cadence}</span>
-              <span aria-hidden="true">·</span>
-              <span>{selectedProgram.duration}</span>
-            </div>
-
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-              {selectedProgram.title}
-            </h2>
-
-            <div className="text-xs sm:text-sm font-semibold text-[#2563EB]">
-              Who it is for: {selectedProgram.targetGroup}
-            </div>
-
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              {selectedProgram.summary}
-            </p>
-
-            <div className="space-y-2.5 pt-1">
-              <div className="text-xs font-semibold text-slate-500">
-                Key On-Field Outcomes:
+      {/* Full-Width 3-Tab Switcher Across the Page */}
+      <div
+        role="tablist"
+        aria-label="Training Pathways"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-3"
+      >
+        {STREAMLINED_PROGRAMS.map((prog) => {
+          const Icon = prog.icon;
+          const isActive = prog.id === selected.id;
+          return (
+            <button
+              key={prog.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => onSelectProgram(prog.id)}
+              className={`relative overflow-hidden rounded-xl px-5 py-4 text-left transition-all cursor-pointer border flex items-center justify-between gap-4 ${
+                isActive
+                  ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+                  : 'bg-white text-slate-900 border-slate-200 hover:border-[#FF5500]/60 hover:bg-slate-50'
+              }`}
+            >
+              <div
+                className={`absolute inset-x-0 top-0 h-1 bg-[#FF5500] transition-opacity ${
+                  isActive ? 'opacity-100' : 'opacity-0'
+                }`}
+                aria-hidden="true"
+              />
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    isActive
+                      ? 'bg-[#FF5500] text-white'
+                      : 'bg-slate-100 text-[#FF5500]'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <div
+                    className={`font-display text-xl sm:text-2xl font-extrabold uppercase tracking-tight leading-none ${
+                      isActive ? 'text-white' : 'text-slate-900'
+                    }`}
+                  >
+                    {prog.name}
+                  </div>
+                  <div
+                    className={`text-xs font-medium mt-1 ${
+                      isActive ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    {prog.ageTag}
+                  </div>
+                </div>
               </div>
-              {selectedProgram.keyOutcomes.map((outcome) => (
-                <div key={outcome} className="flex items-start gap-2.5 text-sm text-slate-800">
-                  <CheckCircle2 className="w-4 h-4 text-[#FF5500] shrink-0 mt-0.5" />
+              <ArrowRight
+                className={`w-4 h-4 shrink-0 transition-transform ${
+                  isActive ? 'text-[#FF5500] translate-x-0.5' : 'text-slate-300'
+                }`}
+              />
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Streamlined Active Pathway Card */}
+      <div
+        role="tabpanel"
+        className="rounded-2xl bg-white border border-slate-200 overflow-hidden"
+      >
+        {/* Pathway Feature Image */}
+        <div className="relative h-60 sm:h-80 w-full overflow-hidden bg-slate-900">
+          <img
+            src={selected.image}
+            alt={selected.imageAlt}
+            className="w-full h-full object-cover object-center"
+          />
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/15 to-transparent"
+            aria-hidden="true"
+          />
+          <div className="absolute bottom-5 left-7 right-7 flex flex-wrap items-center justify-between gap-2 text-white">
+            <span className="font-display text-2xl sm:text-3xl font-extrabold uppercase tracking-tight">
+              {selected.name}
+            </span>
+            <span className="font-mono text-xs text-slate-200">
+              {selected.ageTag} · {selected.cadence}
+            </span>
+          </div>
+        </div>
+
+        <div className="p-7 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Left: Pitch, Outcomes & CTAs */}
+          <div className="lg:col-span-7 space-y-6">
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold text-slate-500">
+                <span className="text-[#FF5500] uppercase tracking-wider">
+                  {selected.name}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{selected.ageTag}</span>
+                <span aria-hidden="true">·</span>
+                <span>{selected.cadence}</span>
+              </div>
+
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 leading-tight text-balance">
+                {selected.headline}
+              </h2>
+
+              <p className="text-base text-slate-600 leading-relaxed max-w-xl">
+                {selected.summary}
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-1">
+              {selected.outcomes.map((outcome) => (
+                <div
+                  key={outcome}
+                  className="flex items-start gap-3 text-sm sm:text-base text-slate-800 font-medium"
+                >
+                  <CheckCircle2 className="w-5 h-5 text-[#FF5500] shrink-0 mt-0.5" />
                   <span>{outcome}</span>
                 </div>
               ))}
             </div>
 
-            <div className="pt-3 flex flex-wrap items-center gap-3">
+            <div className="pt-2 flex flex-wrap items-center gap-3">
               <button
                 type="button"
                 onClick={() =>
                   onStartBookingWithPreset({
-                    ageGroup:
-                      selectedProgram.id === 'junior-pathway'
-                        ? 'U16 (15–16 yrs)'
-                        : 'Senior Amateur / SANFL (18+)',
-                    primaryGoal:
-                      selectedProgram.id === 'junior-pathway'
-                        ? 'Drop-Punt Kicking Distance & Biomechanics'
-                        : selectedProgram.id === 'bulletproof-limb'
-                        ? 'Bulletproof Calf / Hamstring Resilience'
-                        : '3RM Maximal Strength & Contested Power',
+                    ...selected.bookingPreset,
                     sessionType: '3RM & Movement Screening',
                   })
                 }
-                className="px-5 py-3 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-sm font-semibold transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-6 py-3.5 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-sm font-semibold transition-colors inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
               >
-                <span>Book Trial Assessment</span>
+                <span>Book Trial Session</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
+
               <button
                 type="button"
                 onClick={() =>
                   onStartBookingWithPreset({
-                    ageGroup:
-                      selectedProgram.id === 'junior-pathway'
-                        ? 'U16 (15–16 yrs)'
-                        : 'Senior Amateur / SANFL (18+)',
-                    primaryGoal:
-                      selectedProgram.id === 'junior-pathway'
-                        ? 'Drop-Punt Kicking Distance & Biomechanics'
-                        : '3RM Maximal Strength & Contested Power',
+                    ...selected.bookingPreset,
                     sessionType: '1-on-1 Mentoring',
                   })
                 }
-                className="px-4 py-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="px-5 py-3.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
               >
-                Book 1-on-1 Mentoring
+                1-on-1 Coaching
               </button>
             </div>
           </div>
 
-          {/* Right Column: 8-Week Phases & Tracked Metrics */}
-          <div className="lg:col-span-5 space-y-5">
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-                <Layers className="w-4 h-4 text-[#2563EB]" />
-                <span>8-Week Block Structure</span>
-              </div>
-              <div className="space-y-3">
-                {selectedProgram.curriculumBlocks.map((block) => (
-                  <div
-                    key={block.phase}
-                    className="p-3.5 rounded-lg bg-white border border-slate-200 space-y-1"
-                  >
-                    <div className="text-xs sm:text-sm font-bold text-slate-900">
-                      {block.phase}
-                    </div>
-                    <div className="text-xs font-medium text-[#FF5500]">{block.focus}</div>
-                    <p className="text-xs text-slate-600 leading-relaxed">{block.details}</p>
-                  </div>
-                ))}
-              </div>
+          {/* Right: Clean 3-Step Progression */}
+          <div className="lg:col-span-5 rounded-xl bg-slate-50 border border-slate-200 p-6 space-y-4">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              How It Works
             </div>
-
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-2.5">
-              <div className="text-xs font-semibold text-slate-500">
-                Metrics Tracked (Week 1 vs. Week 8)
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {selectedProgram.metricsTracked.map((metric) => (
-                  <div
-                    key={metric}
-                    className="p-2.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-800"
-                  >
-                    {metric}
+            <div className="space-y-3">
+              {selected.steps.map((step) => (
+                <div
+                  key={step.weeks}
+                  className="p-4 rounded-xl bg-white border border-slate-200 space-y-1"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-lg font-bold text-slate-900">
+                      {step.title}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-[#FF5500] whitespace-nowrap">
+                      {step.weeks}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {step.note}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Simple Pre-Season 3RM & MAS Target Calculator */}
-      <div className="rounded-xl bg-slate-900 text-white p-6 sm:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <div className="flex items-center gap-2 text-xs font-mono text-[#FF5500]">
-              <Calculator className="w-4 h-4" />
-              <span>BENCHMARK CALCULATOR</span>
-            </div>
-            <h3 className="font-display text-2xl font-bold text-white">
-              Check Your Personal 3RM &amp; MAS Running Targets
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Enter your bodyweight and 2km time-trial result to calculate your training targets.
-            </p>
-
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center gap-1 p-1 bg-slate-800 rounded-lg w-fit">
-                <button
-                  type="button"
-                  onClick={() => setTierMultiplier('senior')}
-                  className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
-                    tierMultiplier === 'senior'
-                      ? 'bg-[#FF5500] text-white'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Senior (18+)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTierMultiplier('junior')}
-                  className={`px-3 py-1.5 rounded text-xs font-semibold transition-colors cursor-pointer ${
-                    tierMultiplier === 'junior'
-                      ? 'bg-[#2563EB] text-white'
-                      : 'text-slate-300 hover:text-white'
-                  }`}
-                >
-                  Junior (U14–U17)
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">Weight (kg)</label>
-                  <input
-                    type="number"
-                    min={40}
-                    max={130}
-                    value={bodyweightKg}
-                    onChange={(e) => setBodyweightKg(Math.max(40, Number(e.target.value) || 40))}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-sm tabular-nums focus:outline-none focus:border-[#FF5500]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">2km Mins</label>
-                  <input
-                    type="number"
-                    min={5}
-                    max={12}
-                    value={twoKmMinutes}
-                    onChange={(e) => setTwoKmMinutes(Math.max(5, Number(e.target.value) || 6))}
-                    className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-sm tabular-nums focus:outline-none focus:border-[#FF5500]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1">2km Secs</label>
-                  <input
-                    type="number"
-                    min={0}
-                    max={59}
-                    value={twoKmSeconds}
-                    onChange={(e) =>
-                      setTwoKmSeconds(Math.min(59, Math.max(0, Number(e.target.value) || 0)))
-                    }
-                    className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white font-mono text-sm tabular-nums focus:outline-none focus:border-[#FF5500]"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono tabular-nums">
-            <div className="p-4 rounded-xl bg-slate-800/90 border border-slate-700 space-y-1">
-              <div className="text-xs text-slate-400">100% MAS SPEED</div>
-              <div className="text-2xl font-bold text-white">
-                {masMetersPerSec.toFixed(2)} <span className="text-xs text-slate-400">m/s</span>
-              </div>
-              <div className="text-xs text-[#FF5500]">
-                15s Cone Target: {eurofit15sDistance.toFixed(1)}m
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-800/90 border border-slate-700 space-y-1">
-              <div className="text-xs text-slate-400">TRAP-BAR 3RM TARGET</div>
-              <div className="text-2xl font-bold text-white">
-                {trapBarTargetKg.toFixed(1)} <span className="text-xs text-slate-400">kg</span>
-              </div>
-              <div className="text-xs text-slate-400">
-                {tierMultiplier === 'senior' ? '2.15x Bodyweight' : '1.65x Bodyweight'}
-              </div>
-            </div>
-
-            <div className="p-4 rounded-xl bg-slate-800/90 border border-slate-700 space-y-1">
-              <div className="text-xs text-slate-400">SOLEUS CALF TARGET</div>
-              <div className="text-2xl font-bold text-white">
-                {soleusTargetKg.toFixed(1)} <span className="text-xs text-slate-400">kg</span>
-              </div>
-              <div className="text-xs text-slate-400">1.85x BW Seated Push</div>
-            </div>
-          </div>
+      {/* Simple Bottom CTA Banner */}
+      <div className="rounded-2xl bg-slate-900 text-white p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div className="space-y-1.5 max-w-xl">
+          <h3 className="font-display text-2xl sm:text-3xl font-bold text-white">
+            Not sure which pathway fits best?
+          </h3>
+          <p className="text-sm sm:text-base text-slate-300">
+            Start with a 45-minute trial session at Holden Hill and our coaches will match you to the right group.
+          </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() =>
+            onStartBookingWithPreset({
+              ...selected.bookingPreset,
+              sessionType: '3RM & Movement Screening',
+            })
+          }
+          className="px-6 py-3.5 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-sm font-semibold transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <span>Book Your Trial</span>
+          <ArrowRight className="w-4 h-4" />
+        </button>
       </div>
     </div>
   );

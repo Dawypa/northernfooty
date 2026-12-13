@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { ArrowRight, Award, Calendar, CheckCircle2, MapPin } from 'lucide-react';
+import { Calendar, CheckCircle2 } from 'lucide-react';
 import {
-  COACH_PROFILES,
-  PLAYER_CASE_STUDIES,
   PRICING_TIERS,
+  ProgramId,
   TimetableSlot,
   WEEKLY_TIMETABLE,
 } from '../data/clinicData';
+import callumPortrait from '../assets/images/coach_callum_portrait_1797155907059.jpg';
+import lachlanPortrait from '../assets/images/coach_lachlan_portrait_1797155908978.jpg';
+import hannahPortrait from '../assets/images/coach_hannah_portrait_1797155907089.jpg';
 
 interface CoachesFacilityViewProps {
   onBookFromTimetableOrPricing: (preset: {
@@ -16,87 +18,125 @@ interface CoachesFacilityViewProps {
   }) => void;
 }
 
+interface CoachCardData {
+  id: string;
+  name: string;
+  role: string;
+  specialty: string;
+  bio: string;
+  credential: string;
+  portrait: string;
+  portraitAlt: string;
+}
+
+const SPECIALIST_COACHES: CoachCardData[] = [
+  {
+    id: 'coach-callum',
+    name: 'Callum Vance',
+    role: 'Founder & Head Performance Coach',
+    specialty: 'Strength, Speed & Match Fitness',
+    bio: 'Raised in Adelaide’s North-East with 140+ senior games behind him. Callum helps footballers build real contest strength, sharper burst, and four-quarter fitness.',
+    credential: 'Human Movement (Hons) · 140+ Senior Games',
+    portrait: callumPortrait,
+    portraitAlt: 'Callum Vance smiling with arms crossed in front of a football oval',
+  },
+  {
+    id: 'coach-lachlan',
+    name: 'Lachlan Mercer',
+    role: 'Lead Kicking & Skills Coach',
+    specialty: 'Kicking Technique & Game Craft',
+    bio: 'Former SANFL U18 captain and current North-East senior midfielder. Lachlan uses simple, clear cues to clean up ball drop and sharpen kicking on both feet under pressure.',
+    credential: 'Exercise & Sport Science · AFL Level 2 Coach',
+    portrait: lachlanPortrait,
+    portraitAlt: 'Lachlan Mercer smiling with arms crossed in front of a football oval',
+  },
+  {
+    id: 'coach-hannah',
+    name: 'Hannah Lindqvist',
+    role: 'Lower-Limb & Rehab Coach',
+    specialty: 'Calf, Hamstring & Injury Rehab',
+    bio: 'SANFLW senior midfielder and state track finalist. Hannah helps players move past recurring calf, hamstring, and groin tightness so they can sprint at full pace all season.',
+    credential: 'Master of High Performance Sport · SANFLW',
+    portrait: hannahPortrait,
+    portraitAlt: 'Hannah Lindqvist smiling with arms crossed in front of a football oval',
+  },
+];
+
+const PATHWAY_LABELS: Record<ProgramId, string> = {
+  'senior-strength': 'Senior Pathway',
+  'junior-pathway': 'Junior Pathway',
+  'bulletproof-limb': 'Lower Limb Lab',
+};
+
 export const CoachesFacilityView: React.FC<CoachesFacilityViewProps> = ({
   onBookFromTimetableOrPricing,
 }) => {
-  const [timetableFilter, setTimetableFilter] = useState<
-    'ALL' | 'Group Squad' | '1-on-1 Mentoring' | '3RM & Movement Screening'
-  >('ALL');
+  const [timetableFilter, setTimetableFilter] = useState<'ALL' | ProgramId>('ALL');
 
   const filteredTimetable: TimetableSlot[] =
     timetableFilter === 'ALL'
       ? WEEKLY_TIMETABLE
-      : WEEKLY_TIMETABLE.filter((slot) => slot.sessionType === timetableFilter);
-
-  const facilityZones = [
-    {
-      zone: 'Zone A',
-      title: '30m Indoor Mondo Sprint Track & Kicking Net Bay',
-      specs: 'Laser Timing Gates (5m/10m/20m/30m) · 240fps High-Speed Video Cameras',
-      description:
-        'Year-round acceleration, agility cuts, and drop-punt kicking biomechanics unaffected by wet winter evenings.',
-    },
-    {
-      zone: 'Zone B',
-      title: '6x Heavy S&C Combo Racks & Power Bays',
-      specs: 'Calibrated Bumper Plates · Hex Trap Bars · Velocity Tracking Tethers',
-      description:
-        'Purpose-built for Senior 3RM Strength and Junior Maturation squads with direct turf transfer.',
-    },
-    {
-      zone: 'Zone C',
-      title: 'Force Plate & Lower-Limb Resilience Lab',
-      specs: 'Uniaxial Force Plates · Seated 90° Soleus Rig · Nordic Hamstring Testing',
-      description:
-        'Used in Week 1 and Week 8 to measure left-to-right limb symmetry, hamstring torque, and calf force capacity.',
-    },
-  ];
+      : WEEKLY_TIMETABLE.filter((slot) => slot.programId === timetableFilter);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-16">
-      {/* SECTION 1: COACHING CREDENTIALS */}
-      <section className="space-y-6">
-        <div>
-          <div className="text-xs font-semibold text-[#FF5500] mb-1">
-            3.0 Coaches, Facility &amp; Results
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+      {/* SECTION 1: SPECIALIST COACHES */}
+      <section className="space-y-8">
+        <div className="space-y-2 max-w-2xl">
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF5500]">
+            Northern Edge Footy
           </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-            Human Movement Graduates &amp; Specialist Coaches
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+            Specialist Coaches
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
-            Every session is programmed and coached on the floor by university-qualified exercise scientists.
+          <p className="text-base text-slate-600">
+            Qualified footy coaches who have played the game and know how to get the best out of every athlete.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {COACH_PROFILES.map((coach) => (
+          {SPECIALIST_COACHES.map((coach) => (
             <div
               key={coach.id}
-              className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-5"
+              className="rounded-2xl bg-white border border-slate-200 overflow-hidden flex flex-col justify-between"
             >
-              <div className="space-y-3">
-                <div>
-                  <div className="text-xs font-semibold text-[#FF5500]">{coach.role}</div>
-                  <h2 className="font-display text-xl font-bold text-slate-900 mt-0.5">
-                    {coach.name}
-                  </h2>
-                  <div className="text-xs font-medium text-[#2563EB] mt-0.5">{coach.degree}</div>
+              <div>
+                <div className="aspect-[4/3] w-full overflow-hidden bg-slate-100">
+                  <img
+                    src={coach.portrait}
+                    alt={coach.portraitAlt}
+                    className="w-full h-full object-cover object-top"
+                  />
                 </div>
 
-                <p className="text-sm text-slate-600 leading-relaxed">{coach.bio}</p>
-
-                <div className="space-y-1.5 pt-2">
-                  {coach.accreditations.map((acc) => (
-                    <div key={acc} className="flex items-start gap-2 text-xs text-slate-700">
-                      <Award className="w-3.5 h-3.5 text-[#FF5500] shrink-0 mt-0.5" />
-                      <span>{acc}</span>
+                <div className="p-6 sm:p-7 space-y-5">
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500">
+                      {coach.role}
                     </div>
-                  ))}
+                    <h2 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 mt-1">
+                      {coach.name}
+                    </h2>
+                  </div>
+
+                  {/* Standout Specialty Block */}
+                  <div className="rounded-xl bg-slate-900 text-white px-4 py-3.5 space-y-1">
+                    <div className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#FF5500]">
+                      Specialty
+                    </div>
+                    <div className="font-display text-xl font-bold tracking-tight text-white leading-snug">
+                      {coach.specialty}
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {coach.bio}
+                  </p>
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 text-xs text-slate-500">
-                <strong className="text-slate-700">Specialty:</strong> {coach.specialty}
+              <div className="px-6 sm:px-7 py-4 border-t border-slate-100 text-xs font-medium text-slate-500">
+                {coach.credential}
               </div>
             </div>
           ))}
@@ -111,17 +151,17 @@ export const CoachesFacilityView: React.FC<CoachesFacilityViewProps> = ({
               Weekly Training Timetable
             </h2>
             <p className="text-sm text-slate-600 mt-0.5">
-              Filter by session type and select any slot to reserve your spot.
+              Filter by pathway and pick a session to reserve your spot.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/80 rounded-lg self-start">
             {(
               [
-                { id: 'ALL', label: 'All Sessions' },
-                { id: 'Group Squad', label: 'Group Squads' },
-                { id: '1-on-1 Mentoring', label: '1-on-1 Mentoring' },
-                { id: '3RM & Movement Screening', label: 'Trial Screenings' },
+                { id: 'ALL', label: 'All Pathways' },
+                { id: 'senior-strength', label: 'Senior Pathway' },
+                { id: 'junior-pathway', label: 'Junior Pathway' },
+                { id: 'bulletproof-limb', label: 'Lower Limb Lab' },
               ] as const
             ).map((tab) => (
               <button
@@ -147,7 +187,7 @@ export const CoachesFacilityView: React.FC<CoachesFacilityViewProps> = ({
                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-600">
                   <th className="py-3.5 px-4">Day &amp; Time</th>
                   <th className="py-3.5 px-4">Session</th>
-                  <th className="py-3.5 px-4">Age · Format</th>
+                  <th className="py-3.5 px-4">Pathway</th>
                   <th className="py-3.5 px-4">Coach</th>
                   <th className="py-3.5 px-4 text-right">Spots</th>
                   <th className="py-3.5 px-4 text-right">Book</th>
@@ -165,10 +205,12 @@ export const CoachesFacilityView: React.FC<CoachesFacilityViewProps> = ({
                     <td className="py-3.5 px-4 font-medium text-slate-900">
                       {slot.programTitle}
                     </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600">
-                      <span>{slot.ageBracket}</span>
-                      <span aria-hidden="true"> · </span>
-                      <span className="text-[#2563EB] font-medium">{slot.sessionType}</span>
+                    <td className="py-3.5 px-4 whitespace-nowrap text-xs">
+                      <span className="font-semibold text-[#2563EB]">
+                        {PATHWAY_LABELS[slot.programId]}
+                      </span>
+                      <span className="text-slate-400" aria-hidden="true"> · </span>
+                      <span className="text-slate-600">{slot.ageBracket}</span>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600">
                       {slot.coach}
@@ -184,7 +226,7 @@ export const CoachesFacilityView: React.FC<CoachesFacilityViewProps> = ({
                         onClick={() =>
                           onBookFromTimetableOrPricing({
                             ageGroup:
-                              slot.ageBracket.includes('U14') || slot.ageBracket.includes('U16')
+                              slot.programId === 'junior-pathway'
                                 ? 'U16 (15–16 yrs)'
                                 : 'Senior Amateur / SANFL (18+)',
                             sessionType: slot.sessionType,
@@ -259,80 +301,6 @@ export const CoachesFacilityView: React.FC<CoachesFacilityViewProps> = ({
                 <Calendar className="w-4 h-4" />
                 <span>{tier.ctaLabel}</span>
               </button>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* SECTION 4: PLAYER RESULTS & FACILITY OVERVIEW (No Floorplan Diagram) */}
-      <section className="space-y-6">
-        <div>
-          <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-            Player Case Studies (Week 1 vs. Week 8)
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {PLAYER_CASE_STUDIES.map((cs) => (
-            <div
-              key={cs.id}
-              className="rounded-xl bg-white border border-slate-200 p-6 flex flex-col justify-between space-y-4"
-            >
-              <div className="space-y-3">
-                <div>
-                  <h3 className="font-display text-xl font-bold text-slate-900">
-                    {cs.playerName}
-                  </h3>
-                  <div className="text-xs text-slate-500">
-                    {cs.ageAndLevel} · {cs.club}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 p-3 rounded-lg bg-slate-50 border border-slate-200 font-mono tabular-nums">
-                  <div>
-                    <div className="text-[10px] text-slate-500">2KM TIME-TRIAL</div>
-                    <div className="text-sm font-bold text-slate-900 mt-0.5">
-                      {cs.twoKmBefore} → <span className="text-[#FF5500]">{cs.twoKmAfter}</span>
-                    </div>
-                    <div className="text-[11px] text-emerald-600 font-semibold">{cs.twoKmDelta}</div>
-                  </div>
-                  <div>
-                    <div className="text-[10px] text-slate-500 truncate">{cs.threeRmLift}</div>
-                    <div className="text-sm font-bold text-slate-900 mt-0.5">
-                      {cs.threeRmBefore} → <span className="text-[#2563EB]">{cs.threeRmAfter}</span>
-                    </div>
-                    <div className="text-[11px] text-emerald-600 font-semibold">{cs.threeRmDelta}</div>
-                  </div>
-                </div>
-
-                <p className="text-xs sm:text-sm text-slate-600 italic leading-relaxed">
-                  “{cs.quote}”
-                </p>
-              </div>
-
-              <div className="pt-2 border-t border-slate-100 text-xs text-slate-400">
-                {cs.programCompleted}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Holden Hill Facility Zones (Clean 3-Card Text Summary without SVG Floorplan Diagram) */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-          <MapPin className="w-3.5 h-3.5 text-[#FF5500]" />
-          <span>Holden Hill Facility · Unit 4, 560 North East Road, Holden Hill SA 5088</span>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {facilityZones.map((fz) => (
-            <div
-              key={fz.zone}
-              className="rounded-xl bg-white border border-slate-200 p-5 space-y-2"
-            >
-              <div className="text-xs font-mono font-semibold text-[#2563EB]">{fz.zone}</div>
-              <h3 className="font-display text-lg font-bold text-slate-900">{fz.title}</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">{fz.description}</p>
             </div>
           ))}
         </div>

@@ -1,314 +1,475 @@
-import React, { useState } from 'react';
-import { ArrowRight, BookOpen, CheckCircle2, Download, Mail, Search } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import {
-  AUTOMATED_EMAIL_SEQUENCE,
-  BLOG_ARTICLES,
-  BlogArticle,
-  BlogCategory,
-} from '../data/clinicData';
-import { downloadOffSeasonBlueprintPdf } from '../utils/downloads';
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Mail,
+  X,
+} from 'lucide-react';
+import { BLOG_ARTICLES, BlogCategory } from '../data/clinicData';
+import coachTurfImg from '../assets/images/coach_turf_instruction_1797155538058.jpg';
+import coachGymImg from '../assets/images/coach_gym_mentoring_1797155539617.jpg';
+import coachStrengthImg from '../assets/images/coach_strength_session_1797155556063.jpg';
+import coachKickingImg from '../assets/images/regenerated_image_1795421473676.jpg';
 
 interface PerformanceHubViewProps {
   onBookScreening: (goal?: string) => void;
+  onOpenFeaturedPost?: () => void;
 }
 
-export const PerformanceHubView: React.FC<PerformanceHubViewProps> = ({ onBookScreening }) => {
+interface EditorialArticle {
+  id: string;
+  title: string;
+  category: Exclude<BlogCategory, 'All'> | 'Coaching';
+  readTime: string;
+  author: string;
+  summary: string;
+  takeaway: string;
+  image: string;
+  imageAlt: string;
+  isFullBlogPost?: boolean;
+  sections?: { heading: string; body: string }[];
+}
+
+const EDITORIAL_ARTICLES: EditorialArticle[] = [
+  {
+    id: 'elevate-your-game',
+    title: 'Elevate Your Game: How Northern Edge Footy Is Redefining Local AFL Coaching',
+    category: 'Coaching',
+    readTime: '4 min read',
+    author: 'Northern Edge Footy',
+    summary:
+      'Bridging the gap between standard club nights and high-performance AFL coaching across speed, kicking craft, and game-day fitness.',
+    takeaway:
+      'Structured coaching away from club training is what turns good local footballers into genuine match-winners.',
+    image: coachTurfImg,
+    imageAlt: 'Coach smiling while instructing an AFL player holding a football on green oval turf',
+    isFullBlogPost: true,
+  },
+  {
+    id: 'mas-running-2km-time-trial',
+    title: 'Cut 40 Seconds Off Your 2km Time Trial Without Endless Pavement Runs',
+    category: 'Running',
+    readTime: '5 min read',
+    author: 'Callum Vance',
+    summary:
+      'Why short, match-pace turf intervals build a stronger four-quarter running tank than slow 5km road loops.',
+    takeaway:
+      'Train at real game speed so your legs stay explosive when the match opens up in the fourth quarter.',
+    image: coachGymImg,
+    imageAlt: 'Coach smiling while instructing young footballers during indoor turf sprint drills',
+    sections: BLOG_ARTICLES[0].contentSections.map((s) => ({
+      heading: s.heading,
+      body: s.body,
+    })),
+  },
+  {
+    id: 'biomechanics-50m-drop-punt-kicking',
+    title: 'How Small Ball-Drop Tweaks Add 10 Metres to Your Drop Punt',
+    category: 'Kicking',
+    readTime: '5 min read',
+    author: 'Lachlan Mercer',
+    summary:
+      'Clean up your guide hand, plant foot, and follow-through so your kicking stays sharp under fourth-quarter fatigue.',
+    takeaway:
+      'Distance comes from a clean ball drop and firm plant leg—not swinging harder with your upper body.',
+    image: coachKickingImg,
+    imageAlt: 'Coach instructing a footballer on kicking form and ball drop',
+    sections: BLOG_ARTICLES[2].contentSections.map((s) => ({
+      heading: s.heading,
+      body: s.body,
+    })),
+  },
+  {
+    id: 'trap-bar-3rm-contested-stoppage-power',
+    title: 'Building Real Contest Strength & First-Five-Metre Burst',
+    category: 'Strength',
+    readTime: '4 min read',
+    author: 'Callum Vance',
+    summary:
+      'Why trap-bar lifting paired with short turf sprints translates directly to breaking tackles and winning stoppages.',
+    takeaway:
+      'Pair heavy lower-body strength with quick sprint efforts to build footy power without heavy, slow bulk.',
+    image: coachStrengthImg,
+    imageAlt: 'Strength coach smiling while guiding a footballer through a trap-bar lift',
+    sections: BLOG_ARTICLES[3].contentSections.map((s) => ({
+      heading: s.heading,
+      body: s.body,
+    })),
+  },
+  {
+    id: 'soleus-strength-fourth-quarter-calf',
+    title: 'Stop Recurring Calf Tightness Before Round 1',
+    category: 'Recovery',
+    readTime: '4 min read',
+    author: 'Hannah Lindqvist',
+    summary:
+      'Why bent-knee calf strength protects your legs during late-game sprints, hard stops, and long kicks.',
+    takeaway:
+      'Strong bent-knee calves absorb match load so you stay on the park all winter.',
+    image: coachGymImg,
+    imageAlt: 'Coach smiling and mentoring junior athletes on indoor performance turf',
+    sections: BLOG_ARTICLES[1].contentSections.map((s) => ({
+      heading: s.heading,
+      body: s.body,
+    })),
+  },
+];
+
+export const PerformanceHubView: React.FC<PerformanceHubViewProps> = ({
+  onBookScreening,
+  onOpenFeaturedPost,
+}) => {
   const [selectedCategory, setSelectedCategory] = useState<BlogCategory>('All');
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [activeArticleId, setActiveArticleId] = useState<string>(BLOG_ARTICLES[0].id);
+  const [highlightIndex, setHighlightIndex] = useState<number>(0);
+  const [hasInteracted, setHasInteracted] = useState<boolean>(false);
+  const [openArticleId, setOpenArticleId] = useState<string | null>(null);
 
-  const [leadName, setLeadName] = useState<string>('');
-  const [leadEmail, setLeadEmail] = useState<string>('');
-  const [leadLevel, setLeadLevel] = useState<string>('Senior Amateur / SANFL (18+)');
-  const [leadError, setLeadError] = useState<string>('');
-  const [leadSubmitted, setLeadSubmitted] = useState<boolean>(false);
+  const categories: BlogCategory[] = ['All', 'Running', 'Kicking', 'Strength', 'Recovery'];
 
-  const categories: BlogCategory[] = ['All', 'Strength', 'Running', 'Kicking', 'Recovery'];
+  // Slowly pan the highlighted article every 10 seconds unless the user clicks/interacts
+  useEffect(() => {
+    if (hasInteracted) return;
 
-  const filteredArticles = BLOG_ARTICLES.filter((article) => {
-    const matchesCat = selectedCategory === 'All' || article.category === selectedCategory;
-    const matchesSearch =
-      !searchQuery.trim() ||
-      article.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      article.excerpt.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCat && matchesSearch;
-  });
+    const timer = window.setInterval(() => {
+      setHighlightIndex((prev) => (prev + 1) % EDITORIAL_ARTICLES.length);
+    }, 10000);
 
-  const activeArticle: BlogArticle =
-    BLOG_ARTICLES.find((a) => a.id === activeArticleId) ||
-    filteredArticles[0] ||
-    BLOG_ARTICLES[0];
+    return () => window.clearInterval(timer);
+  }, [hasInteracted]);
 
-  const handleLeadMagnetSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!leadName.trim()) {
-      setLeadError('Please enter the player or parent first name.');
+  const filteredArticles = EDITORIAL_ARTICLES.filter(
+    (article) =>
+      selectedCategory === 'All' || article.category === selectedCategory
+  );
+
+  const openArticle = openArticleId
+    ? EDITORIAL_ARTICLES.find((a) => a.id === openArticleId) || null
+    : null;
+
+  const handleOpenArticle = (article: EditorialArticle) => {
+    setHasInteracted(true);
+    if (article.isFullBlogPost && onOpenFeaturedPost) {
+      onOpenFeaturedPost();
       return;
     }
-    if (!leadEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(leadEmail.trim())) {
-      setLeadError('Please enter a valid email address to receive the 6-Week PDF.');
-      return;
-    }
-    setLeadError('');
-    setLeadSubmitted(true);
-    downloadOffSeasonBlueprintPdf(leadName, leadLevel);
+    setOpenArticleId(article.id);
+  };
+
+  const handlePrevHighlight = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setHasInteracted(true);
+    setHighlightIndex((prev) =>
+      prev === 0 ? EDITORIAL_ARTICLES.length - 1 : prev - 1
+    );
+  };
+
+  const handleNextHighlight = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setHasInteracted(true);
+    setHighlightIndex((prev) => (prev + 1) % EDITORIAL_ARTICLES.length);
+  };
+
+  const handleSelectHighlight = (idx: number) => {
+    setHasInteracted(true);
+    setHighlightIndex(idx);
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-14">
-      {/* Header & Category Filters */}
-      <div className="space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div>
-            <div className="text-xs font-semibold text-[#FF5500] mb-1">
-              4.0 Footy Performance Hub
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-              Evidence-Based Running &amp; Injury Rehab Articles
-            </h1>
-            <p className="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
-              Practical conditioning guides and lower-limb protocols written by our coaching team.
-            </p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+      {/* Clean Page Title & Category Filter */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF5500]">
+            Northern Edge Footy
           </div>
+          <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+            North East Performance Articles
+          </h1>
+          <p className="text-base text-slate-600 max-w-xl">
+            Short, practical reads from our coaches on kicking, speed, strength, and staying healthy all season.
+          </p>
+        </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search articles..."
-                className="pl-9 pr-3 py-2 rounded-lg bg-white border border-slate-300 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5500] w-full sm:w-52"
-              />
-            </div>
-
-            <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-lg overflow-x-auto">
-              {categories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    selectedCategory === cat
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-lg overflow-x-auto self-start">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                selectedCategory === cat
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* Article List + Reader Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-5 space-y-3">
-          {filteredArticles.map((article) => {
-            const isSelected = article.id === activeArticle.id;
-            return (
-              <button
-                key={article.id}
-                type="button"
-                onClick={() => setActiveArticleId(article.id)}
-                className={`w-full text-left p-5 rounded-xl border transition-colors cursor-pointer space-y-2 block ${
-                  isSelected
-                    ? 'bg-white border-[#FF5500] ring-1 ring-[#FF5500]'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
-              >
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                  <span className="text-[#FF5500] font-semibold">{article.category}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{article.publishedDate}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{article.readTime}</span>
+      {/* HIGHLIGHTED ARTICLE — SLOWLY PANS EVERY 10 SECONDS UNTIL CLICKED */}
+      <section
+        aria-label="Highlighted Article"
+        onClick={() => setHasInteracted(true)}
+        className="relative overflow-hidden rounded-2xl bg-slate-900 text-white border border-slate-800 shadow-lg"
+      >
+        <div
+          className="flex transition-transform duration-1000 ease-in-out"
+          style={{ transform: `translateX(-${highlightIndex * 100}%)` }}
+        >
+          {EDITORIAL_ARTICLES.map((article) => (
+            <div
+              key={article.id}
+              className="w-full shrink-0 grid grid-cols-1 lg:grid-cols-12"
+            >
+              {/* Photo Side */}
+              <div className="lg:col-span-6 relative h-64 sm:h-80 lg:h-[380px] overflow-hidden bg-slate-800">
+                <img
+                  src={article.image}
+                  alt={article.imageAlt}
+                  className="w-full h-full object-cover object-center"
+                />
+                <div
+                  className="absolute inset-0 bg-gradient-to-t lg:bg-gradient-to-r from-slate-900/70 via-slate-900/10 to-transparent lg:from-transparent lg:via-transparent lg:to-slate-900"
+                  aria-hidden="true"
+                />
+              </div>
+
+              {/* Editorial Copy Side */}
+              <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between gap-6">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-x-2 text-xs font-medium text-slate-400">
+                    <span className="text-[#FF5500] font-bold uppercase tracking-wider">
+                      Highlighted
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{article.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{article.readTime}</span>
+                  </div>
+
+                  <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight text-balance">
+                    {article.title}
+                  </h2>
+
+                  <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+                    {article.summary}
+                  </p>
                 </div>
 
-                <h2 className="font-display text-xl font-bold text-slate-900 leading-snug">
-                  {article.title}
-                </h2>
+                <div className="flex items-center justify-between gap-4 pt-2">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleOpenArticle(article);
+                    }}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-sm font-semibold transition-colors cursor-pointer"
+                  >
+                    <span>Read Article</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
 
-                <p className="text-xs sm:text-sm text-slate-600 line-clamp-2">
-                  {article.excerpt}
-                </p>
-              </button>
-            );
-          })}
+                  <span className="text-xs text-slate-400">
+                    By {article.author}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Right Column: Full Article Reader */}
-        <div className="lg:col-span-7 rounded-xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6">
-          <div className="space-y-3 border-b border-slate-200 pb-5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <BookOpen className="w-3.5 h-3.5 text-[#FF5500]" />
-              <span className="text-[#FF5500] font-semibold">{activeArticle.category}</span>
-              <span aria-hidden="true">·</span>
-              <span>{activeArticle.publishedDate}</span>
-              <span aria-hidden="true">·</span>
-              <span>{activeArticle.readTime}</span>
-            </div>
-
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
-              {activeArticle.title}
-            </h2>
-
-            <div className="text-xs text-slate-500">By {activeArticle.author}</div>
-
-            <div className="p-4 rounded-lg bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-800">
-              <span className="font-semibold text-[#2563EB]">Key Takeaway: </span>
-              {activeArticle.keyTakeaway}
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            {activeArticle.contentSections.map((sec) => (
-              <div key={sec.heading} className="space-y-2.5">
-                <h3 className="font-display text-lg font-bold text-slate-900">{sec.heading}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{sec.body}</p>
-
-                {sec.prescriptionTable && (
-                  <div className="rounded-lg border border-slate-200 overflow-hidden mt-3">
-                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                      <thead>
-                        <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
-                          <th className="py-2.5 px-3.5">Phase / Variable</th>
-                          <th className="py-2.5 px-3.5">Target Prescription</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200 bg-white">
-                        {sec.prescriptionTable.map((row) => (
-                          <tr key={row.variable}>
-                            <td className="py-2.5 px-3.5 font-medium text-slate-900">
-                              {row.variable}
-                            </td>
-                            <td className="py-2.5 px-3.5 font-mono text-slate-700 tabular-nums">
-                              {row.target}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </div>
+        {/* Pan Controls & Subtle Indicators */}
+        <div className="border-t border-slate-800 px-6 sm:px-8 py-3.5 flex items-center justify-between gap-4 bg-slate-950/60">
+          <div className="flex items-center gap-2">
+            {EDITORIAL_ARTICLES.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Show highlighted article ${idx + 1}: ${item.title}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSelectHighlight(idx);
+                }}
+                className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                  idx === highlightIndex
+                    ? 'w-8 bg-[#FF5500]'
+                    : 'w-2.5 bg-slate-700 hover:bg-slate-500'
+                }`}
+              />
             ))}
           </div>
 
-          <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="text-xs sm:text-sm text-slate-600">
-              Ready to benchmark your own {activeArticle.category.toLowerCase()} metrics?
-            </div>
+          <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() =>
-                onBookScreening(
-                  activeArticle.category === 'Kicking'
-                    ? 'Drop-Punt Kicking Distance & Biomechanics'
-                    : activeArticle.category === 'Recovery'
-                    ? 'Bulletproof Calf / Hamstring Resilience'
-                    : activeArticle.category === 'Running'
-                    ? 'Pre-Season 2km Tank & Repeat Speed'
-                    : '3RM Maximal Strength & Contested Power'
-                )
-              }
-              className="px-4 py-2.5 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-xs font-semibold transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+              onClick={handlePrevHighlight}
+              aria-label="Previous highlighted article"
+              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
             >
-              <span>Book Trial Assessment</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleNextHighlight}
+              aria-label="Next highlighted article"
+              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* DOWNLOADABLE 6-WEEK OFF-SEASON PDF LEAD MAGNET */}
-      <div className="rounded-xl bg-white border border-slate-200 p-6 sm:p-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-6 space-y-4">
-            <div className="text-xs font-semibold text-[#FF5500]">
-              Free Pre-Season Guide &amp; Automated Email Sequence
+      {/* EXPANDED READER (OPENS ONLY WHEN A USER CLICKS AN ARTICLE) */}
+      {openArticle && (
+        <article className="rounded-2xl bg-white border border-slate-200 p-7 sm:p-10 space-y-6 shadow-sm">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-5">
+            <div className="space-y-2 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-x-2 text-xs font-medium text-slate-500">
+                <span className="text-[#FF5500] font-semibold">
+                  {openArticle.category}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>{openArticle.readTime}</span>
+                <span aria-hidden="true">·</span>
+                <span>By {openArticle.author}</span>
+              </div>
+              <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-slate-900 leading-tight">
+                {openArticle.title}
+              </h2>
             </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
-              Download the 6-Week Off-Season Running &amp; Calf Resilience PDF
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Includes our 1.2km/2km MAS speed calculator, turf interval cone charts, and 3x/week seated soleus and hamstring strengthening routine.
-            </p>
 
-            <form onSubmit={handleLeadMagnetSubmit} className="space-y-3 pt-1">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={leadName}
-                  onChange={(e) => setLeadName(e.target.value)}
-                  placeholder="First Name *"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5500]"
-                />
-                <input
-                  type="email"
-                  value={leadEmail}
-                  onChange={(e) => setLeadEmail(e.target.value)}
-                  placeholder="Email Address *"
-                  className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF5500]"
+            <button
+              type="button"
+              onClick={() => setOpenArticleId(null)}
+              aria-label="Close article"
+              className="p-2 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 overflow-hidden rounded-xl border border-slate-200">
+              <img
+                src={openArticle.image}
+                alt={openArticle.imageAlt}
+                className="w-full h-56 sm:h-64 object-cover object-center"
+              />
+            </div>
+
+            <div className="lg:col-span-7 space-y-5">
+              <p className="text-sm sm:text-base font-medium text-slate-900 bg-slate-50 border border-slate-200 rounded-xl p-4">
+                <span className="text-[#FF5500] font-bold">Takeaway: </span>
+                {openArticle.takeaway}
+              </p>
+
+              {openArticle.sections?.map((sec) => (
+                <div key={sec.heading} className="space-y-1.5">
+                  <h3 className="font-display text-xl font-bold text-slate-900">
+                    {sec.heading}
+                  </h3>
+                  <p className="text-sm text-slate-600 leading-relaxed">
+                    {sec.body}
+                  </p>
+                </div>
+              ))}
+
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => onBookScreening()}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-sm font-semibold transition-colors cursor-pointer"
+                >
+                  <span>Book Trial Session</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      )}
+
+      {/* CLEAN VISUAL ARTICLE GRID WITH COACH & PLAYER PHOTOGRAPHY */}
+      <section className="space-y-5">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+          Latest Coaching Reads
+        </h2>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredArticles.map((article) => (
+            <button
+              key={article.id}
+              type="button"
+              onClick={() => handleOpenArticle(article)}
+              className="group text-left rounded-2xl bg-white border border-slate-200 hover:border-[#FF5500]/60 hover:shadow-md overflow-hidden transition-all flex flex-col cursor-pointer"
+            >
+              <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+                <img
+                  src={article.image}
+                  alt={article.imageAlt}
+                  className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
 
-              <select
-                value={leadLevel}
-                onChange={(e) => setLeadLevel(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#FF5500]"
-              >
-                <option value="Senior Amateur / SANFL (18+)">Senior Amateur / SANFL (18+)</option>
-                <option value="U18 / Colts (17–18 yrs)">U18 / Colts (17–18 yrs)</option>
-                <option value="U16 Pathway (15–16 yrs)">U16 Pathway (15–16 yrs)</option>
-                <option value="U14 Junior (12–14 yrs)">U14 Junior (12–14 yrs)</option>
-              </select>
-
-              {leadError && <div className="text-xs text-red-600 font-medium">{leadError}</div>}
-
-              <button
-                type="submit"
-                className="px-5 py-3 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-xs sm:text-sm font-semibold transition-colors flex items-center gap-2 cursor-pointer"
-              >
-                <Download className="w-4 h-4" />
-                <span>Download 6-Week PDF</span>
-              </button>
-
-              {leadSubmitted && (
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    Your 6-Week Blueprint has downloaded and the automated coaching sequence is scheduled for{' '}
-                    <strong>{leadEmail}</strong>.
-                  </span>
-                </div>
-              )}
-            </form>
-          </div>
-
-          <div className="lg:col-span-6 rounded-xl bg-slate-50 border border-slate-200 p-5 space-y-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700">
-              <Mail className="w-4 h-4 text-[#2563EB]" />
-              <span>Automated Email Delivery Sequence</span>
-            </div>
-            <div className="space-y-2.5">
-              {AUTOMATED_EMAIL_SEQUENCE.map((item) => (
-                <div
-                  key={item.day}
-                  className="p-3 rounded-lg bg-white border border-slate-200 space-y-0.5"
-                >
-                  <div className="text-xs font-mono font-semibold text-[#FF5500]">{item.day}</div>
-                  <div className="text-xs sm:text-sm font-semibold text-slate-900">
-                    {item.subject}
+              <div className="p-6 flex-1 flex flex-col justify-between gap-4">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
+                    <span className="text-[#FF5500] font-semibold">
+                      {article.category}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{article.readTime}</span>
                   </div>
+
+                  <h3 className="font-display text-xl font-bold text-slate-900 leading-snug group-hover:text-[#FF5500] transition-colors">
+                    {article.title}
+                  </h3>
+
+                  <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                    {article.summary}
+                  </p>
                 </div>
-              ))}
-            </div>
+
+                <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-900 group-hover:text-[#FF5500] transition-colors">
+                  <span>Read more</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* NON-LIVE SUBSCRIBE LINK FOR FUTURE BLOG POSTS (NO PDF SENT) */}
+      <section className="rounded-2xl bg-white border border-slate-200 px-7 py-6 sm:px-9 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#FF5500] flex items-center justify-center shrink-0">
+            <Mail className="w-5 h-5" />
+          </div>
+          <div className="space-y-0.5">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-slate-900">
+              Want new articles in your inbox?
+            </h2>
+            <p className="text-sm text-slate-600">
+              Fresh coaching tips and local footy stories from our Holden Hill team.
+            </p>
           </div>
         </div>
-      </div>
+
+        <a
+          href="#subscribe-future-posts"
+          onClick={(e) => e.preventDefault()}
+          aria-disabled="true"
+          className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 underline decoration-slate-300 underline-offset-4 cursor-not-allowed whitespace-nowrap shrink-0 select-none"
+        >
+          <span>Subscribe to future blog posts</span>
+          <span className="text-xs font-normal text-slate-400">(Coming soon)</span>
+        </a>
+      </section>
     </div>
   );
 };

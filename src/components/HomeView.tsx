@@ -1,12 +1,19 @@
 import React, { useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Quote } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  Quote,
+  Target,
+} from 'lucide-react';
 import {
   BUNDLED_MEDIA,
   HOME_TESTIMONIALS,
   PageId,
   PathwayType,
   ProgramId,
-  TRAINING_PROGRAMS,
 } from '../data/clinicData';
 
 interface HomeViewProps {
@@ -45,24 +52,36 @@ export const HomeView: React.FC<HomeViewProps> = ({
     title: string;
     tag: string;
     description: string;
+    image: string;
+    imageAlt: string;
+    icon: React.ComponentType<{ className?: string }>;
   }[] = [
     {
       id: 'senior-strength',
-      title: 'Senior Pre-Season & 3RM Strength',
-      tag: 'Senior & Colts (17+)',
-      description: 'Heavy 3RM compound power paired with turf MAS running intervals.',
+      title: 'Senior Pathway',
+      tag: '17+ Seniors',
+      description: 'Explosive 3RM power and four-quarter speed.',
+      image: BUNDLED_MEDIA.seniorPathwayImg,
+      imageAlt: 'Senior footballer taking a strong overhead mark from behind on a local oval',
+      icon: Flame,
     },
     {
       id: 'junior-pathway',
-      title: 'Junior Pathway & Kicking Lab',
-      tag: 'U14 – U18 Juniors',
-      description: '240fps kicking biomechanics and growth-safe strength coaching.',
+      title: 'Junior Pathway',
+      tag: 'U14–U18 Juniors',
+      description: 'Sharp kicking craft and growth-safe strength.',
+      image: BUNDLED_MEDIA.juniorPathwayImg,
+      imageAlt: 'Mixed group huddle of young boys and girls junior footballers at a local oval',
+      icon: Target,
     },
     {
       id: 'bulletproof-limb',
-      title: 'Bulletproof Lower-Limb Rehab',
+      title: 'Lower Limb Lab',
       tag: 'All Ages',
-      description: 'Targeted soleus, calf, and hamstring resilience for four-quarter speed.',
+      description: 'Bulletproof calves, hamstrings, and sprint durability.',
+      image: BUNDLED_MEDIA.lowerLimbImg,
+      imageAlt: 'Footballer performing weighted seated calf raises in the performance gym',
+      icon: Activity,
     },
   ];
 
@@ -70,39 +89,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
     <div className="space-y-20 pb-20">
       {/* 1. STREAMLINED HERO */}
       <section className="relative overflow-hidden bg-slate-900 text-white py-20 sm:py-28 border-b border-slate-800">
-        <svg className="sr-only" aria-hidden="true">
-          <defs>
-            <filter id="hero-hd-sharpen" colorInterpolationFilters="sRGB">
-              <feConvolveMatrix
-                order="3 3"
-                preserveAlpha="true"
-                kernelMatrix="0 -0.45 0 -0.45 2.8 -0.45 0 -0.45 0"
-              />
-              <feComponentTransfer>
-                <feFuncR type="linear" slope="1.04" intercept="-0.02" />
-                <feFuncG type="linear" slope="1.04" intercept="-0.02" />
-                <feFuncB type="linear" slope="1.04" intercept="-0.02" />
-              </feComponentTransfer>
-            </filter>
-          </defs>
-        </svg>
-
         {/* Right-to-Left Fading Hero Image */}
-        <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[60%] pointer-events-none select-none">
+        <div className="relative lg:absolute lg:inset-y-0 lg:right-0 lg:w-[64%] pointer-events-none select-none">
           <img
             src={BUNDLED_MEDIA.coachKickingSvg}
-            alt="Coach instructing a footballer on kicking technique"
+            alt="Close-up of a footballer kicking an AFL Sherrin football"
             referrerPolicy="no-referrer"
             decoding="sync"
             fetchPriority="high"
-            style={{
-              filter: 'url(#hero-hd-sharpen) contrast(1.06) saturate(1.05)',
-              transform: 'translateZ(0)',
-            }}
-            className="w-full h-72 sm:h-96 lg:h-full object-cover object-center block"
+            className="w-full h-72 sm:h-96 lg:h-full object-cover object-right sm:object-center block"
           />
-          <div className="absolute inset-0 bg-gradient-to-l from-transparent via-slate-900/50 to-slate-900" />
-          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-slate-900/30" />
+          <div className="absolute inset-0 bg-gradient-to-l from-transparent via-slate-900/45 to-slate-900" />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-transparent to-slate-900/25" />
         </div>
 
         <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -198,37 +196,90 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {shortPrograms.map((prog) => {
+          {shortPrograms.map((prog, index) => {
+            const Icon = prog.icon;
             const isHighlighted =
               (selectedPathway === 'senior' && prog.id === 'senior-strength') ||
               (selectedPathway === 'junior' && prog.id === 'junior-pathway');
             return (
               <div
                 key={prog.id}
-                className={`rounded-2xl bg-white p-7 flex flex-col justify-between space-y-6 transition-all border ${
+                onClick={() => onNavigate('programs', prog.id)}
+                className={`group relative overflow-hidden rounded-2xl flex flex-col justify-between transition-all duration-200 cursor-pointer border hover:-translate-y-1 ${
                   isHighlighted
-                    ? 'border-[#FF5500] shadow-sm'
-                    : 'border-slate-200/90 hover:border-slate-300'
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-lg'
+                    : 'bg-white text-slate-900 border-slate-200 hover:border-[#FF5500]/60 hover:shadow-md'
                 }`}
               >
-                <div className="space-y-2.5">
-                  <div className="text-xs font-semibold text-[#2563EB]">{prog.tag}</div>
-                  <h3 className="font-display text-2xl font-bold text-slate-900">
-                    {prog.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    {prog.description}
-                  </p>
+                <div>
+                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-800">
+                    <img
+                      src={prog.image}
+                      alt={prog.imageAlt}
+                      className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div
+                      className={`absolute inset-x-0 top-0 h-1 transition-opacity ${
+                        isHighlighted
+                          ? 'bg-[#FF5500] opacity-100'
+                          : 'bg-[#FF5500] opacity-0 group-hover:opacity-100'
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <div className="p-6 space-y-3.5">
+                    <div className="flex items-center justify-between gap-3">
+                      <div
+                        className={`w-9 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                          isHighlighted
+                            ? 'bg-[#FF5500] text-white'
+                            : 'bg-slate-100 text-[#FF5500] group-hover:bg-[#FF5500] group-hover:text-white'
+                        }`}
+                      >
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <span className="font-mono text-xs font-semibold tracking-wider uppercase text-slate-400">
+                        0{index + 1} · {prog.tag}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <h3
+                        className={`font-display text-3xl font-extrabold uppercase tracking-tight leading-none ${
+                          isHighlighted ? 'text-white' : 'text-slate-900'
+                        }`}
+                      >
+                        {prog.title}
+                      </h3>
+                      <p
+                        className={`text-sm leading-relaxed ${
+                          isHighlighted ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        {prog.description}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onNavigate('programs', prog.id)}
-                  className="text-xs font-semibold text-slate-900 hover:text-[#FF5500] transition-colors inline-flex items-center gap-1.5 cursor-pointer self-start"
-                >
-                  <span>View program</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <div className="px-6 pb-6 pt-1">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onNavigate('programs', prog.id);
+                    }}
+                    className={`text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer self-start transition-colors ${
+                      isHighlighted
+                        ? 'text-[#FF5500] group-hover:text-white'
+                        : 'text-slate-900 group-hover:text-[#FF5500]'
+                    }`}
+                  >
+                    <span>Explore</span>
+                    <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                  </button>
+                </div>
               </div>
             );
           })}
