@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, CheckCircle2, Clock, Download, MapPin } from 'lucide-react';
+import { Calendar, CheckCircle2, Clock, CreditCard, Download, MapPin } from 'lucide-react';
 import { CalendarSlotOption, INITIAL_CALENDAR_SLOTS } from '../data/clinicData';
 import { downloadBookingIcs } from '../utils/downloads';
 
@@ -20,6 +20,67 @@ interface BookingAssessmentViewProps {
   presetSessionType?: '3RM & Movement Screening' | '1-on-1 Mentoring' | 'Group Squad';
 }
 
+type SessionType = '3RM & Movement Screening' | '1-on-1 Mentoring' | 'Group Squad';
+
+interface SessionPriceInfo {
+  sessionType: SessionType;
+  label: string;
+  priceShort: string;
+  priceMain: string;
+  unit: string;
+  subline: string;
+  highlightNote: string;
+  includes: string[];
+}
+
+const SESSION_PRICING: SessionPriceInfo[] = [
+  {
+    sessionType: '3RM & Movement Screening',
+    label: 'Trial Assessment',
+    priceShort: '$89',
+    priceMain: '$89',
+    unit: 'AUD · 60 min',
+    subline: 'Single 1-on-1 starter session',
+    highlightNote: 'Credited in full if you join an 8-week squad within 7 days.',
+    includes: [
+      'Full strength, speed & movement check',
+      'Personal 8-week training plan',
+    ],
+  },
+  {
+    sessionType: 'Group Squad',
+    label: '8-Week Pathway Squad',
+    priceShort: '$68 / wk',
+    priceMain: '$68',
+    unit: 'AUD / week',
+    subline: '$544 total · 2 sessions per week',
+    highlightNote: 'Capped at 10–12 players · Senior, Junior & Lower Limb Lab.',
+    includes: [
+      '2x coach-led gym & turf sessions weekly',
+      'Week 1 & Week 8 progress testing included',
+    ],
+  },
+  {
+    sessionType: '1-on-1 Mentoring',
+    label: '1-on-1 Private Coaching',
+    priceShort: '$115',
+    priceMain: '$115',
+    unit: 'AUD · 45 min',
+    subline: 'Or save with a 4-pack for $420 ($105 each)',
+    highlightNote: 'Flexible booking alongside your local club training.',
+    includes: [
+      'Private kicking, speed or rehab session',
+      'Video breakdown sent after every session',
+    ],
+  },
+];
+
+const PRICING_BY_TYPE: Record<SessionType, SessionPriceInfo> = {
+  '3RM & Movement Screening': SESSION_PRICING[0],
+  'Group Squad': SESSION_PRICING[1],
+  '1-on-1 Mentoring': SESSION_PRICING[2],
+};
+
 const STORAGE_KEY = 'northern_edge_footy_bookings_v1';
 
 export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
@@ -27,9 +88,9 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
   presetPrimaryGoal,
   presetSessionType,
 }) => {
-  const [sessionFilter, setSessionFilter] = useState<
-    'ALL' | '3RM & Movement Screening' | '1-on-1 Mentoring' | 'Group Squad'
-  >(presetSessionType || 'ALL');
+  const [sessionFilter, setSessionFilter] = useState<'ALL' | SessionType>(
+    presetSessionType || 'ALL'
+  );
 
   const [slots, setSlots] = useState<CalendarSlotOption[]>(INITIAL_CALENDAR_SLOTS);
   const [selectedSlotId, setSelectedSlotId] = useState<string>(INITIAL_CALENDAR_SLOTS[4].id);
@@ -79,6 +140,18 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
 
   const selectedSlot =
     slots.find((s) => s.id === selectedSlotId) || filteredSlots[0] || slots[0];
+
+  const selectedPricing = PRICING_BY_TYPE[selectedSlot.sessionType];
+
+  const handleSelectPricingTier = (sessionType: SessionType) => {
+    setSessionFilter(sessionType);
+    const matchingSlot = slots.find(
+      (s) => s.sessionType === sessionType && s.spotsAvailable > 0
+    );
+    if (matchingSlot) {
+      setSelectedSlotId(matchingSlot.id);
+    }
+  };
 
   const handleConfirmBooking = (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,22 +205,130 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
-      <div>
-        <div className="text-xs font-semibold text-[#FF5500] mb-1">
-          5.0 Book a Trial Assessment &amp; Session
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
+      {/* Page Header */}
+      <div className="space-y-2 max-w-2xl">
+        <div className="text-xs font-bold uppercase tracking-[0.18em] text-[#FF5500]">
+          Book a Session
         </div>
-        <h1 className="font-display text-3xl sm:text-4xl font-bold text-slate-900">
-          Select a Time Slot &amp; Complete Your 4-Field Intake
+        <h1 className="font-display text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900">
+          Simple Pricing &amp; Online Booking
         </h1>
-        <p className="text-sm sm:text-base text-slate-600 mt-1 max-w-2xl">
-          Choose an available screening, 1-on-1 mentoring, or group squad time slot on the left and enter your details on the right.
+        <p className="text-base text-slate-600">
+          No hidden registration fees or lock-in contracts. Pick your session type below to view available times.
         </p>
       </div>
 
+      {/* CLEAR PRICING OVERVIEW (INTERACTIVE — FILTERS SLOTS BELOW) */}
+      <section aria-label="Session Pricing" className="space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {SESSION_PRICING.map((tier) => {
+            const isSelected = selectedSlot?.sessionType === tier.sessionType;
+            return (
+              <button
+                key={tier.sessionType}
+                type="button"
+                onClick={() => handleSelectPricingTier(tier.sessionType)}
+                className={`relative overflow-hidden text-left rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all cursor-pointer border ${
+                  isSelected
+                    ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+                    : 'bg-white text-slate-900 border-slate-200 hover:border-[#FF5500]/60'
+                }`}
+              >
+                <div
+                  className={`absolute inset-x-0 top-0 h-1 bg-[#FF5500] transition-opacity ${
+                    isSelected ? 'opacity-100' : 'opacity-0'
+                  }`}
+                  aria-hidden="true"
+                />
+
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`font-display text-xl font-extrabold uppercase tracking-tight ${
+                        isSelected ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      {tier.label}
+                    </span>
+                    {isSelected && (
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF5500]">
+                        Selected
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                    <span
+                      className={`text-4xl font-bold ${
+                        isSelected ? 'text-white' : 'text-slate-900'
+                      }`}
+                    >
+                      {tier.priceMain}
+                    </span>
+                    <span
+                      className={`text-xs font-medium ${
+                        isSelected ? 'text-slate-300' : 'text-slate-500'
+                      }`}
+                    >
+                      {tier.unit}
+                    </span>
+                  </div>
+
+                  <div
+                    className={`text-xs font-semibold ${
+                      isSelected ? 'text-[#FF5500]' : 'text-[#2563EB]'
+                    }`}
+                  >
+                    {tier.subline}
+                  </div>
+
+                  <div
+                    className={`pt-3 border-t space-y-2 ${
+                      isSelected ? 'border-slate-800' : 'border-slate-100'
+                    }`}
+                  >
+                    {tier.includes.map((item) => (
+                      <div
+                        key={item}
+                        className={`flex items-start gap-2 text-xs leading-relaxed ${
+                          isSelected ? 'text-slate-200' : 'text-slate-600'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#FF5500] shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div
+                  className={`text-xs leading-relaxed ${
+                    isSelected ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  {tier.highlightNote}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-slate-500 px-1">
+          <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+            <CreditCard className="w-3.5 h-3.5 text-[#FF5500]" />
+            <span>Pay on the day at Holden Hill — $0 due online today</span>
+          </span>
+          <span>·</span>
+          <span>No registration fees or lock-in contracts</span>
+          <span>·</span>
+          <span>Free rescheduling up to 24 hours before your session</span>
+        </div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Clean Online Calendar Selector */}
-        <section className="lg:col-span-7 rounded-xl bg-white border border-slate-200 p-6 space-y-5">
+        <section className="lg:col-span-7 rounded-2xl bg-white border border-slate-200 p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-4">
             <div className="flex items-center gap-2">
               <Calendar className="w-4 h-4 text-[#FF5500]" />
@@ -160,9 +341,9 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
               {(
                 [
                   { id: 'ALL', label: 'All' },
-                  { id: '3RM & Movement Screening', label: '3RM Screen' },
-                  { id: '1-on-1 Mentoring', label: '1-on-1' },
-                  { id: 'Group Squad', label: 'Squad' },
+                  { id: '3RM & Movement Screening', label: 'Trial ($89)' },
+                  { id: 'Group Squad', label: 'Squad ($68/wk)' },
+                  { id: '1-on-1 Mentoring', label: '1-on-1 ($115)' },
                 ] as const
               ).map((tab) => (
                 <button
@@ -185,6 +366,7 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
             {filteredSlots.map((slot) => {
               const isSelected = selectedSlot?.id === slot.id;
               const isFull = slot.spotsAvailable <= 0;
+              const slotPrice = PRICING_BY_TYPE[slot.sessionType];
               return (
                 <button
                   key={slot.id}
@@ -220,8 +402,13 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
                       <span>{slot.time}</span>
                     </div>
 
-                    <div className="text-xs font-semibold text-[#FF5500]">
-                      {slot.sessionType}
+                    <div className="flex items-center justify-between gap-2 pt-0.5">
+                      <span className="text-xs font-semibold text-[#FF5500]">
+                        {slotPrice.label}
+                      </span>
+                      <span className="font-mono text-xs font-bold text-slate-900 tabular-nums">
+                        {slotPrice.priceShort}
+                      </span>
                     </div>
                   </div>
 
@@ -241,8 +428,8 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
           </div>
         </section>
 
-        {/* Right Column: Clean 4-Field Intake Form */}
-        <section className="lg:col-span-5 rounded-xl bg-white border border-slate-200 p-6 space-y-5">
+        {/* Right Column: Clean 4-Field Intake Form + Live Price Summary */}
+        <section className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-6 space-y-5">
           <div className="border-b border-slate-200 pb-4">
             <h2 className="font-display text-xl font-bold text-slate-900">
               2. Athlete Intake Details
@@ -250,7 +437,7 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
             {selectedSlot && (
               <p className="text-xs text-[#2563EB] font-medium mt-1">
                 Selected: {selectedSlot.dayLabel} {selectedSlot.dateShort} ({selectedSlot.time}) ·{' '}
-                {selectedSlot.sessionType}
+                {selectedPricing.label}
               </p>
             )}
           </div>
@@ -332,18 +519,39 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
                 className="w-full px-3.5 py-2.5 rounded-lg bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:outline-none focus:border-[#FF5500]"
               >
                 <option value="Pre-Season 2km Tank & Repeat Speed">
-                  Pre-Season 2km Tank &amp; Repeat Speed (MAS)
+                  Pre-Season Running Tank &amp; Repeat Speed
                 </option>
                 <option value="3RM Maximal Strength & Contested Power">
-                  3RM Maximal Strength &amp; Contested Power
+                  Contest Strength &amp; Stoppage Power
                 </option>
                 <option value="Drop-Punt Kicking Distance & Biomechanics">
-                  Drop-Punt Kicking Distance &amp; Biomechanics
+                  Drop-Punt Kicking Distance &amp; Accuracy
                 </option>
                 <option value="Bulletproof Calf / Hamstring Resilience">
-                  Bulletproof Calf / Hamstring Resilience
+                  Calf, Hamstring &amp; Lower-Limb Resilience
                 </option>
               </select>
+            </div>
+
+            {/* Live Selected Price Summary */}
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-700">
+                  {selectedPricing.label}
+                </span>
+                <span className="font-mono text-lg font-bold text-slate-900 tabular-nums">
+                  {selectedPricing.priceMain}{' '}
+                  <span className="text-xs font-normal text-slate-500">
+                    {selectedPricing.unit}
+                  </span>
+                </span>
+              </div>
+              <div className="text-xs text-slate-600">
+                {selectedPricing.subline}
+              </div>
+              <div className="text-[11px] font-medium text-emerald-700 pt-1">
+                $0 due online today · Pay on arrival at Holden Hill
+              </div>
             </div>
 
             {formError && <div className="text-xs text-red-600 font-medium">{formError}</div>}
@@ -352,7 +560,7 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
               type="submit"
               className="w-full py-3 px-5 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-sm font-semibold transition-colors cursor-pointer"
             >
-              Confirm Booking ({selectedSlot.dateShort} · {selectedSlot.time.split('–')[0].trim()})
+              Confirm Booking ({selectedSlot.dateShort} · {selectedPricing.priceShort})
             </button>
           </form>
 
@@ -369,7 +577,8 @@ export const BookingAssessmentView: React.FC<BookingAssessmentViewProps> = ({
                   </div>
                   <div>
                     {latestConfirmation.slot.dayLabel}, {latestConfirmation.slot.dateShort} at{' '}
-                    {latestConfirmation.slot.time}
+                    {latestConfirmation.slot.time} ·{' '}
+                    {PRICING_BY_TYPE[latestConfirmation.slot.sessionType].priceShort}
                   </div>
                 </div>
               </div>

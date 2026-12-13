@@ -360,6 +360,116 @@ export const ProgramsView: React.FC<ProgramsViewProps> = ({
         </div>
       </div>
 
+      {/* Clear Pathway Pricing */}
+      <section aria-label="Program Pricing" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h3 className="font-display text-2xl sm:text-3xl font-bold text-slate-900">
+              Simple, Transparent Pricing
+            </h3>
+            <p className="text-sm text-slate-600">
+              Same straightforward rates across Senior Pathway, Junior Pathway, and Lower Limb Lab.
+            </p>
+          </div>
+          <span className="text-xs font-medium text-slate-500">
+            No hidden registration fees · Pay at clinic
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Start Here
+              </div>
+              <div className="font-display text-2xl font-extrabold text-slate-900">
+                Trial Session
+              </div>
+              <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                <span className="text-3xl font-bold text-slate-900">$89</span>
+                <span className="text-xs text-slate-500">AUD · 60 min</span>
+              </div>
+              <p className="text-xs text-[#2563EB] font-medium">
+                Credited in full if you join an 8-week pathway within 7 days.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onStartBookingWithPreset({
+                  ...selected.bookingPreset,
+                  sessionType: '3RM & Movement Screening',
+                })
+              }
+              className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Book $89 Trial
+            </button>
+          </div>
+
+          <div className="relative overflow-hidden rounded-2xl bg-slate-900 text-white border border-slate-900 p-6 flex flex-col justify-between gap-5 shadow-md">
+            <div className="absolute inset-x-0 top-0 h-1 bg-[#FF5500]" aria-hidden="true" />
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#FF5500]">
+                Most Popular
+              </div>
+              <div className="font-display text-2xl font-extrabold text-white">
+                8-Week Pathway Squad
+              </div>
+              <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                <span className="text-3xl font-bold text-white">$68</span>
+                <span className="text-xs text-slate-300">AUD / week</span>
+              </div>
+              <p className="text-xs text-slate-300">
+                $544 total block · 2 coach-led sessions per week (capped at 10–12 players).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onStartBookingWithPreset({
+                  ...selected.bookingPreset,
+                  sessionType: 'Group Squad',
+                })
+              }
+              className="w-full py-2.5 px-4 rounded-lg bg-[#FF5500] hover:bg-[#E04800] text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Reserve Squad Spot
+            </button>
+          </div>
+
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 flex flex-col justify-between gap-5">
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Private Coaching
+              </div>
+              <div className="font-display text-2xl font-extrabold text-slate-900">
+                1-on-1 Coaching
+              </div>
+              <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
+                <span className="text-3xl font-bold text-slate-900">$115</span>
+                <span className="text-xs text-slate-500">AUD · 45 min</span>
+              </div>
+              <p className="text-xs text-[#2563EB] font-medium">
+                Or save with a 4-Pack for $420 ($105 per session) · Video review included.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                onStartBookingWithPreset({
+                  ...selected.bookingPreset,
+                  sessionType: '1-on-1 Mentoring',
+                })
+              }
+              className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+            >
+              Book 1-on-1 Session
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* Simple Bottom CTA Banner */}
       <div className="rounded-2xl bg-slate-900 text-white p-7 sm:p-9 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="space-y-1.5 max-w-xl">
@@ -367,7 +477,7 @@ export const ProgramsView: React.FC<ProgramsViewProps> = ({
             Not sure which pathway fits best?
           </h3>
           <p className="text-sm sm:text-base text-slate-300">
-            Start with a 45-minute trial session at Holden Hill and our coaches will match you to the right group.
+            Start with a 60-minute $89 trial session at Holden Hill and our coaches will match you to the right group.
           </p>
         </div>
 
